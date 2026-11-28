@@ -12,11 +12,20 @@ assert.deepEqual(results.bounds,[0,10,10,15,15,20,20,25,25,30,30,40]);assert.dee
 await p.locator('[data-rh-panel="ranking"]:visible').first().click();await p.waitForSelector('.v40-rank-row');
 assert.equal(await p.locator('.v40-rank-row').count(),20);assert.equal(await p.locator('.v40-track option').count(),12);assert.match(await p.locator('.v40-me').innerText(),/미집계/);
 await p.locator('.v40-next').click();await p.locator('.v40-close').click();
+const catalog=await p.evaluate(()=>Object.values(songs).filter(t=>RhythmV40.tracks().some(x=>x.id===t.id)).map(t=>[t.id,RhythmV40.validChart(t)]));
+assert.equal(catalog.length,12);assert(catalog.every(x=>x[1]),JSON.stringify(catalog));
 await p.locator('#rhPlay').click();await p.waitForFunction(()=>playing&&!audio.paused,{},{timeout:15000});
+await p.waitForFunction(()=>document.getElementById('count').classList.contains('on')&&document.getElementById('count').textContent==='3',{},{timeout:15000});
+await p.evaluate(()=>{audio.currentTime=Math.max(3,notes[0].t-.35)+.02});
+await p.waitForFunction(()=>document.getElementById('count').textContent==='GO!',{},{timeout:5000});
 assert(await p.evaluate(()=>RhythmV40.gain('PERFECT',20)===110));
 await p.evaluate(()=>{paused=true;audio.pause();score=0;combo=19;registerSuccess(notes[0],0,false);});
 assert.equal(await p.evaluate(()=>score),110);
 assert.equal(await p.evaluate(()=>combo),20);
+const run=await p.evaluate(()=>{initGame();audio.pause();paused=true;for(const n of notes)registerSuccess(n,0,true);const expected=RhythmV40.maxScore(notes.length);const valid=RhythmV40.eligible();const live=score;const id=current.id;finishGame();return {expected,valid,live,id};});
+assert(run.valid);assert.equal(run.live,run.expected-3000);
+await p.waitForFunction(id=>RhythmV40.read()[id]?.bestResult?.completed===true,run.id,{timeout:6000});
+assert.equal(await p.evaluate(id=>RhythmV40.read()[id].best,run.id),run.expected);
 assert.equal(errors.length,0,errors.join(';'));
 console.log('V40_QA_PASS score boundaries, 12 lead-ins, 20-slot ranking, old records preserved, real manual score');
 }finally{await b.close()}

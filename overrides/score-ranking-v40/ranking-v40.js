@@ -30,7 +30,8 @@ async function render(){
 function show(){
  const tracks=R.tracks();if(!tracks.length)return;
  select.replaceChildren(...tracks.map(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.title+(t.difficulty>=4?' · HARD':' · 일반');return o}));
- const id=(typeof current!=='undefined'&&current?.id)||document.querySelector('#catalog .songBtn.selected')?.dataset.song;
+ const hard=document.querySelector('#rhHardPage')?.getAttribute('aria-hidden')==='false';
+ const id=(hard?window.RhythmHomeV16?.hardAlbum?.():null)||(typeof current!=='undefined'&&current?.id)||document.querySelector('#catalog .songBtn.selected')?.dataset.song;
  if(tracks.some(t=>t.id===id))select.value=id;
  panel.hidden=false;render();
 }

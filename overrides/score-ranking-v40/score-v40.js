@@ -17,9 +17,10 @@ function write(all){const store=raw();for(const [id,value] of Object.entries(all
 function configure(tracks){trackMeta=Object.fromEntries(tracks.map(t=>[t.id,t]))}
 function reset(){practice=false}
 function markPractice(){practice=true}
+function validChart(track){return !!track&&!!trackMeta[track.id]&&signature(track.chart)===trackMeta[track.id].signature}
 function eligible(){
  if(typeof current==='undefined'||!current||autoplay||practice||Number(audio?.playbackRate)!==1||judged!==notes.length||!notes.length)return false;
- const meta=trackMeta[current.id];return !!meta&&signature(current.chart)===meta.signature&&notes.every(n=>n.state==='done'||n.state==='miss');
+ return validChart(current)&&notes.every(n=>n.state==='done'||n.state==='miss');
 }
 function capture(finalScore,master){
  if(!eligible())return;
@@ -35,5 +36,5 @@ const date=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'nume
 const localAdapter={async getSnapshot(trackId){return {date:date(),trackId,chartVersion:trackMeta[trackId]?.chartVersion,scoreRuleVersion:RULE,mode:'preview',rows:[],previous:null}},async getPersonal(trackId){const r=read()[trackId]||{};return {rank:null,best:r.best||0,maxCombo:r.maxCombo||0,change:null,legacy:json(LEGACY)[trackId]||null}}};
 let adapter=localAdapter;
 const ranking={getSnapshot:id=>adapter.getSnapshot(id),getPersonal:id=>adapter.getPersonal(id),setAdapter:a=>{if(!a||typeof a.getSnapshot!=='function'||typeof a.getPersonal!=='function')throw Error('Invalid ranking adapter');adapter=a}};
-window.RhythmV40={RULE,points,bonus,gain,total,configure,read,write,reset,markPractice,eligible,capture,ranking,tracks:()=>Object.values(trackMeta),maxScore:n=>Array.from({length:n},(_,i)=>gain('PERFECT',i+1)).reduce((a,b)=>a+b,3000)};
+window.RhythmV40={RULE,points,bonus,gain,total,configure,read,write,reset,markPractice,validChart,eligible,capture,ranking,tracks:()=>Object.values(trackMeta),maxScore:n=>Array.from({length:n},(_,i)=>gain('PERFECT',i+1)).reduce((a,b)=>a+b,3000)};
 })();
