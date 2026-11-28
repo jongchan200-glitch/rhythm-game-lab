@@ -910,6 +910,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p /tmp/v40-pre-assets
+          cp -a _site/assets/audio _site/assets/charts _site/assets/manifest.json /tmp/v40-pre-assets/
           python overrides/record-intro-judge-v39/install_v39.py
           node --check _site/scripts/v39.js
           node --check _site/scripts/easy-v7-addon.js
@@ -917,6 +919,15 @@ jobs:
           python -m http.server 8779 --bind 127.0.0.1 --directory _site > /tmp/v39-http.log 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
           node overrides/record-intro-judge-v39/qa_v39.mjs
+      - name: V40 common score engine, per-song ranking, countdown
+        shell: bash
+        run: |
+          set -euo pipefail
+          python overrides/score-ranking-v40/install_v40.py
+          for f in main easy-v7-addon v39 score-v40 ranking-v40 home-v14 tonight-home-v16; do node --check "_site/scripts/$f.js"; done
+          python -m http.server 8780 --bind 127.0.0.1 --directory _site > /tmp/v40-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          node overrides/score-ranking-v40/qa_v40.mjs
       - name: Retain V37 gallery screenshots
         if: always()
         uses: actions/upload-artifact@v4
