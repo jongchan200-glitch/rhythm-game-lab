@@ -1,0 +1,18 @@
+/* Thin information rail doubles as ergonomic bottom clearance. */
+.app #v41Judgements{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:1px;flex:0 0 auto;min-height:24px;padding:2px 1px 3px;border-top:1px solid #c9ad764b;color:#f3e1bd;background:linear-gradient(180deg,#152d45,#0d2035);pointer-events:none;user-select:none;box-sizing:border-box}
+.v41-judgement{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;white-space:nowrap;line-height:1.1;font-variant-numeric:tabular-nums}
+.v41-judgement:not(:last-child){border-right:1px solid #d4b47926}
+.v41-label{font-size:clamp(7px,2.05vw,10px);font-weight:650;letter-spacing:-.035em}
+.v41-judgement b{font-size:clamp(9px,2.65vw,13px);font-weight:850}
+.v41-perfect{color:#f4d998}.v41-great{color:#a5dce0}.v41-good{color:#d5c9e5}.v41-bad{color:#efb28c}.v41-miss{color:#f1a1af}
+@media(max-width:350px){.v41-judgement{gap:2px}.v41-label{font-size:7px}.v41-judgement b{font-size:9px}}
+@media(max-height:600px){.app #v41Judgements{min-height:20px;padding:1px 0}}
+.v41-resume[hidden],.v41-back[hidden],.v41-resume-button[hidden]{display:none!important}
+.v41-resume{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0d20358a;color:#f7e8c7;pointer-events:auto;touch-action:none}
+.v41-resume-label{font-weight:750;letter-spacing:.1em;color:#e8cf9b;font-size:14px}
+.v41-resume-count{font:900 clamp(42px,14vw,72px)/1 system-ui;text-shadow:0 0 18px #77b4c0}
+.v41-resume button,.v41-back button{font:700 14px system-ui;background:#1d4455;color:#f6e5c1;border:1px solid #d4b479;border-radius:10px;padding:10px 18px;min-height:40px}
+.v41-back{position:fixed;inset:0;z-index:12000;background:#09111dcc;display:grid;place-items:center;padding:24px}
+.v41-back section{width:min(100%,320px);box-sizing:border-box;background:linear-gradient(150deg,#203d50,#13283d);border:1px solid #d4b479;border-radius:16px;padding:22px;color:#f7e6c7;text-align:center}
+.v41-back section strong{font-size:20px}.v41-back section p{font-size:12px;color:#d6c8aa;margin:12px 0 20px}
+.v41-back section div{display:flex;gap:8px;justify-content:center}.v41-back [data-exit]{background:#613b40}

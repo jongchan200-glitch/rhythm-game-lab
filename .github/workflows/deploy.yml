@@ -928,6 +928,15 @@ jobs:
           python -m http.server 8780 --bind 127.0.0.1 --directory _site > /tmp/v40-http.log 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
           node overrides/score-ranking-v40/qa_v40.mjs
+      - name: V41 mobile judgement rail, fullscreen and interruption lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python overrides/mobile-comfort-v41/install_v41.py
+          for f in common-v35 hold-v15 score-v40 mobile-v41; do node --check "_site/scripts/$f.js"; done
+          python -m http.server 8781 --bind 127.0.0.1 --directory _site > /tmp/v41-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          node overrides/mobile-comfort-v41/qa_v41.mjs
       - name: Retain V37 gallery screenshots
         if: always()
         uses: actions/upload-artifact@v4
