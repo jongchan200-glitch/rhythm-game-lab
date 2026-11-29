@@ -15,12 +15,15 @@ try{
   await p.waitForFunction(()=>window.RhythmV41&&document.querySelectorAll('#catalog .songBtn:not([disabled])').length===12);
   const toggle=p.locator('#rhEasyPage .v35-fullscreen');
   assert.equal(await toggle.getAttribute('aria-checked'),'true');
+  await p.locator('#rhEasyPage .rh-brand').click();assert(await p.evaluate(()=>RhythmV41.active()));
   await toggle.click();assert.equal(await toggle.getAttribute('aria-checked'),'false');
   assert.equal(await p.evaluate(()=>localStorage.getItem('rhythm_lab_fullscreen_preference_v41')),'off');
   await toggle.click();assert.equal(await toggle.getAttribute('aria-checked'),'true');
   assert(await p.evaluate(()=>RhythmV41.active()));
+  await p.evaluate(()=>document.exitFullscreen());assert(await p.evaluate(()=>!RhythmV41.active()&&RhythmV41.preferred()));
   await p.locator('#rhPlay').click();
   await p.waitForFunction(()=>playing&&!audio.paused,{},{timeout:15000});
+  assert(await p.evaluate(()=>RhythmV41.active()));
   const layout=await p.evaluate(()=>{let k=document.getElementById('keyboard').getBoundingClientRect(),h=document.getElementById('v41Judgements').getBoundingClientRect(),f=document.getElementById('field').getBoundingClientRect();return {key:k.height,bar:h.height,barTop:h.top,keyBottom:k.bottom,barBottom:h.bottom,field:f.height,view:innerHeight}});
   assert(layout.bar>=20&&layout.bar<=32&&layout.barTop>=layout.keyBottom-1&&layout.barBottom<=layout.view+1&&layout.field>100,JSON.stringify(layout));
   assert.deepEqual(await p.evaluate(()=>RhythmV41.counts()),[0,0,0,0,0]);

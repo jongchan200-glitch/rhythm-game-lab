@@ -38,6 +38,7 @@ document.addEventListener('click',e=>{
  if(b){e.preventDefault();e.stopImmediatePropagation();toggleFullscreen();return}
  if(e.isTrusted)requestFullscreen();
 },true);
+document.addEventListener('pointerup',e=>{if(e.isTrusted&&e.pointerType==='touch'&&!e.target.closest?.('.v35-fullscreen'))requestFullscreen()},true);
 for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,()=>{
  const active=fsActive();
  if(lastFullscreen&&!active&&preferred&&playing&&!paused)interrupt('전체 화면 해제');
@@ -142,6 +143,7 @@ document.body.append(back);
 const guard=()=>{try{if(!history.state?.rhythmV41Guard)history.pushState({...history.state,rhythmV41Guard:true},'')}catch{}};
 let clearingGuard=false;
 function releaseGuard(){
+ if(clearingGuard)return;
  try{if(history.state?.rhythmV41Guard){clearingGuard=true;history.back()}}catch{clearingGuard=false}
 }
 window.addEventListener('popstate',()=>{
