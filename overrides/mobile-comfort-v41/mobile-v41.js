@@ -112,6 +112,7 @@ function resume(){
    Promise.resolve(sessionAudio.play()).then(()=>{
     if(token!==generation||!playing||audio!==sessionAudio){if(playing&&audio===sessionAudio&&paused)sessionAudio.pause();return}
     if(document.hidden){freeze('화면 이탈',true);return}
+    if(!autoplay&&!attemptCounted){const r=rec();writeRec({count:r.count+1});attemptCounted=true}
     paused=false;resuming=false;reason='';$('pause').textContent='Ⅱ';
     timer=setTimeout(()=>{if(token===generation){veil.hidden=true;timer=null}},300);
    }).catch(()=>{if(token===generation){cancelTimer();showPaused('계속하기를 눌러 주세요')}})

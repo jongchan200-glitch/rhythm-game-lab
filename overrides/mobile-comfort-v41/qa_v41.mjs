@@ -25,7 +25,7 @@ try{
   assert(await p.evaluate(()=>RhythmV41.active()));
   await p.evaluate(()=>document.exitFullscreen());assert(await p.evaluate(()=>!RhythmV41.active()&&RhythmV41.preferred()));
   await p.locator('#rhPlay').click();
-  try{await p.waitForFunction(()=>playing&&!paused&&!audio.paused,{},{timeout:15000})}
+  try{await p.waitForFunction(()=>playing&&!paused&&!audio.paused&&attemptCounted,{},{timeout:15000})}
   catch(e){console.log('V41_START_DIAG',JSON.stringify(await p.evaluate(()=>({playing,paused,track:current?.id,locked:RhythmSongUnlockV38.locked(current?.id),audioPaused:audio?.paused,audioError:audio?.error?.message,overlay:document.getElementById('overlay').hidden,focus:document.activeElement?.id,hidden:document.hidden,lifecycle:RhythmV41.state(),fullscreen:RhythmV41.active(),description:document.getElementById('ovDesc')?.textContent}))),errors);throw e}
   // Focus moving between controls must never count as leaving the app.
   await p.evaluate(()=>document.getElementById('pause').dispatchEvent(new FocusEvent('blur',{bubbles:false})));
@@ -34,8 +34,13 @@ try{
   const layout=await p.evaluate(()=>{let k=document.getElementById('keyboard').getBoundingClientRect(),h=document.getElementById('v41Judgements').getBoundingClientRect(),f=document.getElementById('field').getBoundingClientRect();return {key:k.height,bar:h.height,barTop:h.top,keyBottom:k.bottom,barBottom:h.bottom,field:f.height,view:innerHeight}});
   assert(layout.bar>=20&&layout.bar<=32&&layout.barTop>=layout.keyBottom-1&&layout.barBottom<=layout.view+1&&layout.field>100,JSON.stringify(layout));
   assert.deepEqual(await p.evaluate(()=>RhythmV41.counts()),[0,0,0,0,0]);
+  // Wait for the actual initial play promise to settle before pausing.
+  // Otherwise a fast viewport can abort startGame's in-flight promise.
+  assert(await p.evaluate(()=>attemptCounted&&playing&&audio.currentTime<3));
   await p.evaluate(()=>{paused=true;audio.pause();const wanted=['PERFECT','GREAT','GOOD','BAD'],deltas={};for(let i=0;i<=500;i++){const label=grade(i/1000)[0];if(wanted.includes(label)&&!(label in deltas))deltas[label]=i/1000}for(const label of wanted){if(!(label in deltas))throw Error(label);registerSuccess(notes.find(n=>n.state==='pending'&&n.kind==='tap'&&!n.coin),deltas[label],false)}registerMiss(notes.find(n=>n.state==='pending'));paused=false;return audio.play()});
   assert.deepEqual(await p.evaluate(()=>RhythmV41.counts()),[1,1,1,1,1]);
+  const postGrades=await p.evaluate(()=>({playing,paused,attemptCounted,health:document.getElementById('v9HealthMeter')?.getAttribute('aria-valuenow'),time:audio.currentTime,description:document.getElementById('ovDesc')?.textContent}));
+  assert(postGrades.playing&&!postGrades.paused&&postGrades.attemptCounted,'V41_GRADES_DIAG '+JSON.stringify(postGrades));
   assert.deepEqual(await p.locator('#v41Judgements b').allTextContents(),['1','1','1','1','1']);
   const blur=await p.evaluate(()=>{window.dispatchEvent(new FocusEvent('blur'));return {playing,paused,audioPaused:audio.paused,state:RhythmV41.state()}});
   assert(blur.playing&&blur.paused&&blur.audioPaused,'V41_BLUR_DIAG '+JSON.stringify(blur)+' errors '+errors.join(';'));
@@ -61,6 +66,16 @@ try{
   assert(back.playing&&back.paused&&back.audioPaused,'V41_BACK_DIAG '+JSON.stringify(back));
   await p.locator('.v41-back [data-exit]').click();
   assert(await p.evaluate(()=>!playing&&audio.paused&&RhythmV41.active()));
+  // Exercise an actual start interruption while play() is still pending:
+  // delay only the promise, then reject AbortError when the window loses focus.
+  await p.evaluate(()=>{const a=current.audio,original=a.play.bind(a);let rejectStart;a.play=()=>new Promise((resolve,reject)=>{rejectStart=reject});window.v41AbortStart=()=>{a.play=original;rejectStart(new DOMException('Interrupted during start','AbortError'))}});
+  await p.locator('#rhPlay').click();
+  await p.waitForFunction(()=>playing&&!attemptCounted);
+  await p.evaluate(()=>{window.dispatchEvent(new FocusEvent('blur'));window.v41AbortStart()});
+  await p.waitForFunction(()=>playing&&paused&&audio.paused);
+  assert(await p.evaluate(()=>playing&&paused&&!attemptCounted));
+  await p.evaluate(()=>window.dispatchEvent(new FocusEvent('focus')));
+  await p.waitForFunction(()=>playing&&!paused&&!audio.paused&&attemptCounted,{},{timeout:6000});
   assert.equal(errors.length,0,errors.join(';'));
   console.log('V41_VIEWPORT_PASS',width,height,JSON.stringify(layout));
   await p.close();
