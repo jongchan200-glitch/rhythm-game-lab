@@ -36,9 +36,10 @@ function toggleFullscreen(){
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('.v35-fullscreen');
  if(b){e.preventDefault();e.stopImmediatePropagation();toggleFullscreen();return}
- if(e.isTrusted)requestFullscreen();
 },true);
-document.addEventListener('pointerup',e=>{if(e.isTrusted&&e.pointerType==='touch'&&!e.target.closest?.('.v35-fullscreen'))requestFullscreen()},true);
+// A fullscreen request can consume transient user activation. Let start/play
+// and other button handlers run first; do not request it in pointerup before click.
+document.addEventListener('click',e=>{if(e.isTrusted&&!e.target.closest?.('.v35-fullscreen'))requestFullscreen()});
 for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,()=>{
  const active=fsActive();
  if(lastFullscreen&&!active&&preferred&&playing&&!paused)interrupt('전체 화면 해제');
@@ -131,8 +132,10 @@ function onReturn(){
  if(playing&&paused&&autoResume&&!document.hidden&&!backDialogOpen&&!settingsResume)resume();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt('화면 이탈');else onReturn()},true);
-window.addEventListener('blur',()=>interrupt('화면 이탈'),true);
-window.addEventListener('focus',onReturn);
+// Capturing blur from a button losing focus is NOT window deactivation.
+// In particular hiding the focused home Play button used to pause a just-started game.
+window.addEventListener('blur',e=>{if(e.target===window)interrupt('화면 이탈')},true);
+window.addEventListener('focus',e=>{if(e.target===window)onReturn()});
 window.addEventListener('pagehide',()=>interrupt('화면 이탈'));
 window.addEventListener('pageshow',onReturn);
 // One same-document guard during an active run. Back never silently destroys a run.

@@ -13,6 +13,9 @@ try{
   });
   await p.goto('http://127.0.0.1:8781/?v41');
   await p.waitForFunction(()=>window.RhythmV41&&document.querySelectorAll('#catalog .songBtn:not([disabled])').length===12);
+  await p.evaluate(async()=>{await RhythmSongUnlockV38.ready;document.querySelector('#catalog .songBtn[data-song="deathmatch_one_take_v12"]').click()});
+  await p.waitForFunction(()=>current?.id==='deathmatch_one_take_v12'&&!RhythmSongUnlockV38.locked(current.id));
+  console.log('V41_BEGIN',width,height);
   const toggle=p.locator('#rhEasyPage .v35-fullscreen');
   assert.equal(await toggle.getAttribute('aria-checked'),'true');
   await p.locator('#rhEasyPage .rh-brand').click();assert(await p.evaluate(()=>RhythmV41.active()));
@@ -22,7 +25,11 @@ try{
   assert(await p.evaluate(()=>RhythmV41.active()));
   await p.evaluate(()=>document.exitFullscreen());assert(await p.evaluate(()=>!RhythmV41.active()&&RhythmV41.preferred()));
   await p.locator('#rhPlay').click();
-  await p.waitForFunction(()=>playing&&!audio.paused,{},{timeout:15000});
+  try{await p.waitForFunction(()=>playing&&!paused&&!audio.paused,{},{timeout:15000})}
+  catch(e){console.log('V41_START_DIAG',JSON.stringify(await p.evaluate(()=>({playing,paused,track:current?.id,locked:RhythmSongUnlockV38.locked(current?.id),audioPaused:audio?.paused,audioError:audio?.error?.message,overlay:document.getElementById('overlay').hidden,focus:document.activeElement?.id,hidden:document.hidden,lifecycle:RhythmV41.state(),fullscreen:RhythmV41.active(),description:document.getElementById('ovDesc')?.textContent}))),errors);throw e}
+  // Focus moving between controls must never count as leaving the app.
+  await p.evaluate(()=>document.getElementById('pause').dispatchEvent(new FocusEvent('blur',{bubbles:false})));
+  assert(await p.evaluate(()=>playing&&!paused&&!audio.paused));
   assert(await p.evaluate(()=>RhythmV41.active()));
   const layout=await p.evaluate(()=>{let k=document.getElementById('keyboard').getBoundingClientRect(),h=document.getElementById('v41Judgements').getBoundingClientRect(),f=document.getElementById('field').getBoundingClientRect();return {key:k.height,bar:h.height,barTop:h.top,keyBottom:k.bottom,barBottom:h.bottom,field:f.height,view:innerHeight}});
   assert(layout.bar>=20&&layout.bar<=32&&layout.barTop>=layout.keyBottom-1&&layout.barBottom<=layout.view+1&&layout.field>100,JSON.stringify(layout));
@@ -47,6 +54,7 @@ try{
   await p.locator('.v41-back [data-exit]').click();
   assert(await p.evaluate(()=>!playing&&audio.paused&&RhythmV41.active()));
   assert.equal(errors.length,0,errors.join(';'));
+  console.log('V41_VIEWPORT_PASS',width,height,JSON.stringify(layout));
   await p.close();
  }
  console.log('V41_QA_PASS two mobile sizes, live five-grade counts, fullscreen preference, pause freeze, three-second resume, guarded back');
