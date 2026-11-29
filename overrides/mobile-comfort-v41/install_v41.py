@@ -19,6 +19,11 @@ a=rep(a,"const data=startHold(n,lane);\n      if(data)holdPointers.set(e.pointer
 a=rep(a,"const lane=keymap[e.code],n=findHead(lane);\n    if(!n)return;","const lane=keymap[e.code],n=findHead(lane),resumeData=n?null:resumeTail(lane);\n    if(!n&&!resumeData)return;")
 a=rep(a,"const data=startHold(n,lane);\n    if(data)holdKeys.set(e.code,data);","const data=resumeData||startHold(n,lane);\n    if(data)holdKeys.set(e.code,data);")
 p.write_text(a,'utf8')
+# V31's early input-only reset must not erase holds before V41 can suspend them.
+p=s/'scripts/main.js';a=p.read_text('utf8')
+a=rep(a,"window.addEventListener('blur',()=>{if(playing)resetControls()});","window.addEventListener('blur',()=>{if(playing&&!window.RhythmV41)resetControls()});")
+a=rep(a,"document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)resetControls()});","document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing&&!window.RhythmV41)resetControls()});")
+p.write_text(a,'utf8')
 p=s/'scripts/score-v40.js';a=p.read_text('utf8')
 # Keep local best records. Flag interruptions in future upload payload; no online ranking yet.
 a=rep(a,"source:'local-unverified'","interruptions:window.RhythmV41?.interruptions?.()||0,source:'local-unverified'")
@@ -26,9 +31,9 @@ p.write_text(a,'utf8')
 for name in ['mobile-v41.js','mobile-v41.css']:
     shutil.copy2(o/name,s/'scripts'/name)
 p=s/'index.html';h=p.read_text('utf8')
-h=re.sub(r'(scripts/(?:common-v35|hold-v15|score-v40)\.js)(?:\?v\d+)?',r'\1?v41',h)
-h=rep(h,'</head>','<link rel="stylesheet" href="scripts/mobile-v41.css?v41"/></head>')
-h=rep(h,'</body>','<script defer src="scripts/mobile-v41.js?v41"></script></body>')
+h=re.sub(r'(scripts/(?:main|common-v35|hold-v15|score-v40)\.js)(?:\?v\d+)?',r'\1?v41b',h)
+h=rep(h,'</head>','<link rel="stylesheet" href="scripts/mobile-v41.css?v41b"/></head>')
+h=rep(h,'</body>','<script defer src="scripts/mobile-v41.js?v41b"></script></body>')
 p.write_text(h,'utf8')
 assert before=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in (s/'assets').rglob('*') if p.is_file()}
 print('V41_UI_LIFECYCLE_ONLY_ALL_V40_ASSETS_UNCHANGED')

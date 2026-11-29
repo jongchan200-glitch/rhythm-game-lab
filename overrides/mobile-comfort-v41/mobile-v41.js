@@ -76,6 +76,7 @@ veil.innerHTML='<small class="v41-resume-label">일시정지</small><strong clas
 field.append(veil);
 const msg=veil.querySelector('.v41-resume-label'),count=veil.querySelector('.v41-resume-count'),resumeButton=veil.querySelector('button');
 let timer=null,generation=0,reason='',autoResume=false,settingsResume=false,resuming=false,interruptions=0,backDialogOpen=false;
+const lifecycleEvents=[];function trace(event){lifecycleEvents.push({event,playing,paused,audioPaused:audio?.paused,hidden:document.hidden,settingsResume,autoResume,resuming});if(lifecycleEvents.length>20)lifecycleEvents.shift()}
 function cancelTimer(){generation++;if(timer!==null){clearTimeout(timer);timer=null}resuming=false}
 function showPaused(label){
  veil.hidden=false;msg.textContent=label||'일시정지';count.textContent='Ⅱ';resumeButton.hidden=false;
@@ -84,11 +85,14 @@ function freeze(label,automatic=false){
  if(!playing||!audio)return false;
  const wasRunning=!paused;
  cancelTimer();
+ // Freeze the media and judgement clock before any input cleanup.
+ paused=true;audio.pause();
  if(wasRunning){interruptions++;window.RhythmV41Hold?.suspend?.();}
- paused=true;audio.pause();resetControls();$('pause').textContent='▶';
+ resetControls();$('pause').textContent='▶';trace('frozen');
  reason=label;autoResume=automatic;showPaused(label);return true;
 }
 function interrupt(label){
+ trace('interrupt:'+label);
  if(!playing||!audio)return;
  if(backDialogOpen||settingsResume)return;
  if(!paused||resuming||autoResume)freeze(label,true);
@@ -129,13 +133,16 @@ $('closeSettings').addEventListener('click',()=>{
  if(settingsResume){settingsResume=false;queueMicrotask(()=>{if(playing&&!document.hidden)resume()})}
 },true);
 function onReturn(){
+ trace('return');
  if(playing&&paused&&autoResume&&!document.hidden&&!backDialogOpen&&!settingsResume)resume();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt('화면 이탈');else onReturn()},true);
 // Capturing blur from a button losing focus is NOT window deactivation.
 // In particular hiding the focused home Play button used to pause a just-started game.
-window.addEventListener('blur',e=>{if(e.target===window)interrupt('화면 이탈')},true);
-window.addEventListener('focus',e=>{if(e.target===window)onReturn()});
+// Non-capturing listeners receive window-level events, not non-bubbling
+// focus loss from buttons. Do not rely on WindowProxy event target identity.
+window.addEventListener('blur',()=>interrupt('화면 이탈'));
+window.addEventListener('focus',onReturn);
 window.addEventListener('pagehide',()=>interrupt('화면 이탈'));
 window.addEventListener('pageshow',onReturn);
 // One same-document guard during an active run. Back never silently destroys a run.
@@ -170,5 +177,5 @@ initGame=function(...args){
 new MutationObserver(()=>{
  if(!overlay.hidden&&!playing){cancelTimer();veil.hidden=true;back.hidden=true;backDialogOpen=false;autoResume=false;settingsResume=false;releaseGuard()}
 }).observe(overlay,{attributes:true,attributeFilter:['hidden']});
-window.RhythmV41={version:41,counts,preferred:()=>preferred,active:fsActive,interruptions:()=>interruptions,state:()=>({paused,resuming,reason,autoResume,backDialogOpen})};
+window.RhythmV41={version:41,counts,preferred:()=>preferred,active:fsActive,interruptions:()=>interruptions,state:()=>({paused,resuming,reason,autoResume,backDialogOpen,settingsResume,events:lifecycleEvents.slice()})};
 })();
