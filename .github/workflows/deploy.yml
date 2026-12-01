@@ -937,6 +937,15 @@ jobs:
           python -m http.server 8781 --bind 127.0.0.1 --directory _site > /tmp/v41-http.log 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
           node overrides/mobile-comfort-v41/qa_v41.mjs
+      - name: V42 Lazy Morning new free 3-star playtest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python overrides/lazy-morning-v42/install_v42.py
+          for f in score-v40 coin-v18 home-v14; do node --check "_site/scripts/$f.js"; done
+          python -m http.server 8782 --bind 127.0.0.1 --directory _site > /tmp/v42-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          node overrides/lazy-morning-v42/qa_v42.mjs
       - name: Retain V37 gallery screenshots
         if: always()
         uses: actions/upload-artifact@v4
