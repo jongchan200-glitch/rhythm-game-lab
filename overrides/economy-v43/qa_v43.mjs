@@ -1,0 +1,47 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
+try{
+ const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ await p.addInitScript(()=>{if(!sessionStorage.v43seed){localStorage.setItem('rhythm_lab_coins_v1','100');localStorage.setItem('rhythm_lab_fullscreen_preference_v41','off');localStorage.setItem('rhythm_lab_inventory_v33',JSON.stringify({capacity:2,owned:{coin2:1,judge2:1},slots:['coin2','judge2'],chests:0}));sessionStorage.v43seed='1'}});
+ await p.goto('http://127.0.0.1:8783/?v43');
+ await p.waitForFunction(()=>window.RhythmV43&&RhythmV40.tracks().length===13);
+ await p.evaluate(async()=>{await RhythmSongUnlockV38.ready;document.querySelector('#catalog .songBtn[data-song="lazy_morning_v42"]').click()});
+ await p.waitForFunction(()=>current?.id==='lazy_morning_v42');
+ await p.evaluate(()=>document.querySelector('[data-rh-panel="shop"]').click());
+ await p.waitForFunction(()=>!document.querySelector('.v33-shop').hidden);
+ assert.equal(await p.locator('.v33-sale .v33-item').count(),18);
+ assert(await p.locator('.v33-tabs').isHidden());
+ await p.locator('.v33-sale [data-item=drink30]').click();
+ assert(await p.locator('.v43-cancel').isVisible());
+ await p.locator('.v33-buy').click();
+ assert.equal(await p.evaluate(()=>RhythmCoinV18.balance()),94);
+ assert.equal(await p.evaluate(()=>RhythmShopV33.snapshot().owned.drink30),1);
+ await p.locator('.v33-back').click();
+ await p.locator('#rhPlay').click();
+ await p.waitForFunction(()=>playing&&!paused&&!audio.paused&&attemptCounted,{},{timeout:20000});
+ assert.equal(await p.evaluate(()=>RhythmCoinV18.balance()),91);
+ assert.equal(await p.evaluate(()=>RhythmV43.judgeMultiplier()),2);
+ assert.equal(await p.evaluate(()=>RhythmV43.coinMultiplier()),2);
+ assert.equal(await p.evaluate(()=>RhythmCoinV18.selected()),12);
+ assert.equal(await p.evaluate(()=>RhythmShopV33.snapshot().owned.coin2||0),0);
+ assert.equal(await p.evaluate(()=>RhythmShopV33.snapshot().owned.judge2||0),0);
+ await p.evaluate(()=>{const n=notes.find(x=>x.coin);registerSuccess(n,0,false)});
+ await p.waitForFunction(()=>RhythmCoinV18.balance()===93,{},{timeout:5000});
+ // Exercise the same completion eligibility/award code with a fully judged synthetic run.
+ await p.evaluate(()=>{for(const n of notes)n.state='done';judged=notes.length;perfects=notes.length;greats=goods=misses=0;audio.currentTime=audio.duration-.08;RhythmV40.capture(score,true)});
+ assert.equal(await p.evaluate(()=>RhythmShopV33.snapshot().chests),1);
+ await p.evaluate(()=>RhythmV40.capture(score,true));
+ assert.equal(await p.evaluate(()=>RhythmShopV33.snapshot().chests),1);
+ await p.reload();await p.waitForFunction(()=>window.RhythmV43);
+ assert.equal(await p.evaluate(()=>RhythmShopV33.snapshot().chests),1);
+ await p.evaluate(()=>RhythmShopV33.openChestPanel());
+ await p.locator('.v43-chest-open').click();
+ assert.equal(await p.evaluate(()=>RhythmShopV33.snapshot().chests),0);
+ assert.match(await p.locator('.v43-chest-reward').textContent(),/획득!/);
+ await p.locator('.v43-chest-panel header button').click();
+ assert(await p.locator('.v43-chest-panel').isHidden());
+ assert.deepEqual(errors,[]);
+ console.log('V43_QA_PASS actual purchase, paid start, equipment consumption, 2x coin & judge, completion deduplication, reload and chest open');
+}finally{await b.close()}

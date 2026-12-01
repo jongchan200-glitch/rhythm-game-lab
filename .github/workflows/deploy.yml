@@ -946,6 +946,15 @@ jobs:
           python -m http.server 8782 --bind 127.0.0.1 --directory _site > /tmp/v42-http.log 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
           node overrides/lazy-morning-v42/qa_v42.mjs
+      - name: V43 economy, functional items and earned chests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python overrides/economy-v43/install_v43.py
+          for f in main easy-v7-addon coin-v18 shop-v33 score-v40 mobile-v41 economy-v43; do node --check "_site/scripts/$f.js"; done
+          python -m http.server 8783 --bind 127.0.0.1 --directory _site > /tmp/v43-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          node overrides/economy-v43/qa_v43.mjs
       - name: Retain V37 gallery screenshots
         if: always()
         uses: actions/upload-artifact@v4
